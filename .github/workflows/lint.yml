@@ -2,32 +2,28 @@ name: lint
 
 on:
   pull_request:
-    branches_ignore: []
+  push:
+    branches:
+      - main
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     strategy:
       matrix:
+        # golangci-lint v1.64.x supports up to go 1.24
         go: ['1.24']
 
-    name: Documentation and Linting
+    name: lint (go ${{ matrix.go }})
     steps:
 
-      - uses: actions/checkout@v2
-        with:
-          path: go/src/github.com/vbatts/git-validation
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-                               # commit for v1 release
-      - uses: actions/setup-go@0caeaed6fd66a828038c2da3c0f662a42862658f
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ matrix.go }}
 
       - name: lint
-        env:
-          GOPATH: /home/runner/work/git-validation/git-validation/go
         run: |
-          set -x
-          export PATH=$GOPATH/bin:$PATH
-          cd go/src/github.com/vbatts/git-validation
+          export PATH="$(go env GOPATH)/bin:${PATH}"
           go run mage.go -v lint

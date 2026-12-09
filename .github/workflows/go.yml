@@ -2,34 +2,32 @@ name: vet and build
 
 on:
   pull_request:
-    branches_ignore: []
+  push:
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: true
       matrix:
         go: ['1.22', '1.23', '1.24', '1.25', '1.26']
 
-    name: Documentation and Linting
+    name: vet, build, and test (go ${{ matrix.go }})
     steps:
 
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: go/src/github.com/vbatts/git-validation
+          # full history so git-validation can compute the event's commit range
           fetch-depth: 0
 
-                               # commit for v1 release
-      - uses: actions/setup-go@0caeaed6fd66a828038c2da3c0f662a42862658f
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ matrix.go }}
 
-      - name: vet and build
-        env:
-          GOPATH: /home/runner/work/git-validation/git-validation/go
-        run: |
-          set -x
-          export PATH=$GOPATH/bin:$PATH
-          cd go/src/github.com/vbatts/git-validation
-          go run mage.go -v vet build test
-          ./git-validation -run DCO,short-subject,dangling-whitespace -v
+      - name: vet, build, and test
+        run: go run mage.go -v vet build test
+
+      - name: validate commits
+        run: ./git-validation -run DCO,short-subject,dangling-whitespace -v
