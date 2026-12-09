@@ -1,12 +1,14 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"strings"
 
 	"github.com/sirupsen/logrus"
+	"github.com/vbatts/git-validation/ghactions"
 	_ "github.com/vbatts/git-validation/rules/danglingwhitespace"
 	_ "github.com/vbatts/git-validation/rules/dco"
 	_ "github.com/vbatts/git-validation/rules/messageregexp"
@@ -79,8 +81,17 @@ func main() {
 			}
 		}
 		// https://docs.github.com/en/actions/reference/environment-variables
-		if strings.ToLower(os.Getenv("GITHUB_ACTIONS")) == "true" && !*flNoGithub {
-			commitRange = fmt.Sprintf("%s..%s", os.Getenv("GITHUB_SHA"), "HEAD")
+		if ghactions.IsActions() && !*flNoGithub {
+			var err error
+			commitRange, err = ghactions.CommitRange()
+			if err != nil {
+				var skip ghactions.SkipError
+				if errors.As(err, &skip) {
+					fmt.Printf("%s. yielding.\n", skip.Reason)
+					return
+				}
+				logrus.Fatal(err)
+			}
 		}
 	}
 

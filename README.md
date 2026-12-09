@@ -102,6 +102,44 @@ vbatts@valse ~/src/vb/git-validation (master) $ GIT_CHECK_EXCLUDE="./vendor:./gi
 
 using the `GIT_CHECK_EXCLUDE` environment variable. Multiple paths should be separated by colon(`:`)
 
+## GitHub Actions
+
+When `GITHUB_ACTIONS=true` and no `-range` is given, `git-validation` picks
+the commits to validate from the event that triggered the workflow
+(`GITHUB_EVENT_NAME` and the payload at `GITHUB_EVENT_PATH`):
+
+| Event | Commits validated |
+|---|---|
+| `pull_request`, `pull_request_target` | `$(git merge-base <base.sha> <head.sha>)..<head.sha>`, i.e. only the commits in the pull request |
+| `merge_group` | `<base_sha>..<head_sha>` |
+| `push` | `<before>..<after>`; nothing is validated when the push creates or deletes a branch, or when `<before>` is not in the clone (e.g. after a force-push) |
+| any other event | `${GITHUB_SHA}..HEAD` |
+
+The history must be available, so check out with `fetch-depth: 0`:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- run: git-validation -run DCO,short-subject,dangling-whitespace -v
+```
+
+Pass `-no-github` to turn this off, or `-range` to choose the commits yourself.
+
+### Upgrading from v1.2.x and earlier
+
+From v1.2.0 through v1.2.2, the automatic range on GitHub Actions was
+`${GITHUB_SHA}..HEAD`. With the default `actions/checkout`, `HEAD` is
+`GITHUB_SHA` on both `pull_request` and `push` events, so that range is empty:
+**no commits were validated and the check always passed**. After upgrading,
+workflows that rely on the automatic range will validate their commits for
+the first time, and may start failing on commits that were never really
+checked.
+
+Workflows that pass `-range ${GITHUB_SHA}..HEAD` explicitly (a common copy of
+the old behavior) are still validating nothing; drop the `-range` flag to use
+the automatic range instead.
+
 ## contributing
 
 When making a change, verify it with:

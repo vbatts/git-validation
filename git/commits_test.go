@@ -53,3 +53,30 @@ func TestMarshal(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeBase(t *testing.T) {
+	head, err := HeadCommit()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mb, err := MergeBase(head, head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mb != head {
+		t.Errorf("expected merge-base of HEAD with itself to be %q, got %q", head, mb)
+	}
+}
+
+func TestCommitExists(t *testing.T) {
+	head, err := HeadCommit()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !CommitExists(head) {
+		t.Errorf("expected HEAD %q to exist", head)
+	}
+	if CommitExists("0000000000000000000000000000000000000000") {
+		t.Error("expected the all-zeros commit to not exist")
+	}
+}
