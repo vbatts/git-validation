@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@v2
         with:
           path: go/src/github.com/vbatts/git-validation
+          fetch-depth: 0
 
                                # commit for v1 release
       - uses: actions/setup-go@0caeaed6fd66a828038c2da3c0f662a42862658f
@@ -32,4 +33,3 @@ jobs:
           cd go/src/github.com/vbatts/git-validation
           go run mage.go -v vet build test
           ./git-validation -run DCO,short-subject,dangling-whitespace -v
-          ./git-validation -run DCO,short-subject,dangling-whitespace -v -range ${GITHUB_SHA}..HEAD

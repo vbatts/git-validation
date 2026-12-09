@@ -254,3 +254,26 @@ func HeadCommit() (string, error) {
 	}
 	return strings.TrimSpace(string(output)), nil
 }
+
+// MergeBase returns the best common ancestor of commits a and b
+func MergeBase(a, b string) (string, error) {
+	cmdArgs := []string{"git", "--no-pager", "merge-base", a, b}
+	if debug() {
+		logrus.Infof("[git] cmd: %q", strings.Join(cmdArgs, " "))
+	}
+	output, err := exec.Command(cmdArgs[0], cmdArgs[1:]...).Output()
+	if err != nil {
+		logrus.Errorf("[git] cmd: %q", strings.Join(cmdArgs, " "))
+		return "", err
+	}
+	return strings.TrimSpace(string(output)), nil
+}
+
+// CommitExists reports whether commit is present in the local repository
+func CommitExists(commit string) bool {
+	cmdArgs := []string{"git", "cat-file", "-e", commit + "^{commit}"}
+	if debug() {
+		logrus.Infof("[git] cmd: %q", strings.Join(cmdArgs, " "))
+	}
+	return exec.Command(cmdArgs[0], cmdArgs[1:]...).Run() == nil
+}
